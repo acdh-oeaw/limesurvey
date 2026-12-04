@@ -1,0 +1,63 @@
+name: Update and publish LimeSurvey Helm chart
+
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: '7,22,37,52 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: limesurvey-chart-release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pages: read
+    outputs:
+      publish_pages: ${{ steps.release.outputs.publish_pages }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: main
+      - uses: azure/setup-helm@v5
+        with:
+          version: v4.2.4
+      - name: Check Docker Hub for a newer stable image
+        if: github.event_name != 'push'
+        env:
+          ARCHITECTURES: ${{ vars.LIMESURVEY_ARCHITECTURES || 'amd64,arm64' }}
+        run: python3 scripts/update-image.py --write --architectures "$ARCHITECTURES"
+      - name: Validate, publish release and build Helm index
+        id: release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: bash scripts/publish-release.sh "$RUNNER_TEMP/helm-repository"
+      - name: Upload Helm repository for GitHub Pages
+        if: steps.release.outputs.publish_pages == 'true'
+        uses: actions/upload-pages-artifact@v4
+        with:
+          path: ${{ runner.temp }}/helm-repository
+
+  pages:
+    needs: release
+    if: needs.release.outputs.publish_pages == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Publish Rancher Helm repository
+        id: deployment
+        uses: actions/deploy-pages@v4

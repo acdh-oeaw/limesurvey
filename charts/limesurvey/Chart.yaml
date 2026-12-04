@@ -1,0 +1,15 @@
+apiVersion: v2
+name: limesurvey
+type: application
+description: LimeSurvey Community Edition with persistent configuration refresh on image upgrades.
+version: 0.4.0
+appVersion: "7.13.1"
+home: https://www.limesurvey.org/
+sources:
+  - https://github.com/adamzammit/limesurvey-docker
+  - https://github.com/LimeSurvey/LimeSurvey
+dependencies:
+  - name: mariadb
+    condition: mariadb.enabled
+    repository: https://charts.bitnami.com/bitnami
+    version: ">= 12.x"

@@ -1,0 +1,120 @@
+# LimeSurvey Helm repository for Rancher
+
+This repository publishes the `limesurvey` chart independently. The initial
+chart is `0.4.0` with `adamzammit/limesurvey:7.13.1`. Its chart and Kubernetes
+resource names follow the original layout so you can switch an existing Helm
+release to this repository. The optional MariaDB chart is vendored at the
+version recorded in `Chart.lock`.
+
+## Publish your repository
+
+1. Push the contents of this directory to the `main` branch of
+   [acdh-oeaw/limesurvey](https://github.com/acdh-oeaw/limesurvey), including `.github`.
+   Keep cluster values and credentials outside the public chart repository.
+2. Open **Settings → Pages** and choose **GitHub Actions** as the source.
+3. In **Actions**, run **Update and publish LimeSurvey Helm chart** once.
+   The workflow creates a GitHub Release, attaches the chart package, and
+   publishes the Helm index and chart packages to Pages. Use the site URL from
+   the deployment job. By default it is `https://acdh-oeaw.github.io/limesurvey/`,
+   with the Helm index at `https://acdh-oeaw.github.io/limesurvey/index.yaml`.
+4. In Rancher, open the target cluster and go to **Apps → Repositories →
+   Create**. Select the HTTP(S) Helm repository option and enter the Pages site
+   URL. Use a distinct repository name, such as `my-limesurvey`.
+
+The workflow checks Docker Hub approximately every 15 minutes. It chooses the
+highest numeric stable `7.x` tag published for both Linux `amd64` and `arm64`,
+including numeric fourth components. Set the GitHub Actions repository variable
+`LIMESURVEY_ARCHITECTURES` to your cluster's architectures if you need different
+filtering. For each newer image it updates `appVersion`, increments the chart's
+patch version, lints the chart, commits the update, and publishes a release
+tagged `limesurvey-<chart-version>`. The Pages index keeps previous releases
+available. When you change the chart yourself, increment `version` in
+`charts/limesurvey/Chart.yaml` before merging.
+
+The Actions token needs permission to push the version commit to `main` and
+write GitHub Releases. Repository rules that prohibit direct pushes need to
+allow this workflow for automatic updates. Inactive public GitHub repositories
+can have scheduled workflows disabled after 60 days.
+
+## Switch the existing Rancher deployment
+
+Keep the same Helm release name, namespace, PVC settings, database settings
+and any name overrides. Back up the database and application PVC first. Add
+the new repository alongside `area-42` while validating the migration. Perform
+the first upgrade against the existing release from a terminal configured for
+the same Rancher-managed cluster.
+
+If you already exported your last successful Helm values, use that file as
+`values.local.yaml`. To export it again:
+
+```bash
+(
+  set -e -o pipefail
+  revision=$(helm history limesurvey -n limesurvey -o json |
+    jq -er '[.[] | select(.status == "deployed") | .revision] | max // empty')
+  tmp=$(mktemp ./values.local.yaml.XXXXXX)
+  trap 'rm -f -- "$tmp"' EXIT
+  helm get values limesurvey -n limesurvey --revision "$revision" -o yaml |
+    yq '. // {}' > "$tmp"
+  mv -- "$tmp" values.local.yaml
+)
+```
+
+Add the same repository to your local Helm client and check the available
+versions. Use the site URL reported by GitHub Pages if it differs.
+
+```bash
+helm repo add my-limesurvey https://acdh-oeaw.github.io/limesurvey/
+helm repo update my-limesurvey
+helm search repo my-limesurvey/limesurvey --versions
+```
+
+In Bash, choose the chart version listed by Helm. The example uses the initial
+version. Clearing `image.tag` makes the deployment use the image tracked by the
+chart. The PVC refresh uses `Recreate` and causes downtime.
+
+```bash
+upgrade=(
+  limesurvey my-limesurvey/limesurvey
+  --namespace limesurvey --version 0.4.0
+  --reset-values -f values.local.yaml
+  --set-string image.tag=
+  --set persistence.refreshConfigOnImageChange=true
+  --set deployment.updateStrategy.type=Recreate
+)
+helm upgrade "${upgrade[@]}" --dry-run=server --hide-secret
+helm upgrade "${upgrade[@]}" --wait --timeout 20m
+```
+
+After the first upgrade, confirm the release in **Apps → Installed Apps**.
+Rancher makes new chart versions available when it refreshes the repository.
+The GitHub workflow publishes chart releases; the cluster is upgraded when
+you trigger an upgrade. If the old catalog serves other apps, keep it for
+those apps.
+
+## Configuration refresh
+
+On persistent installations, an init container copies the image's configuration
+tree to the PVC on first use and whenever the shipped configuration changes.
+It preserves `config.php`, `security.php` and `allowed_hosts.php`. The previous
+directory is available at `.limesurvey-config-refresh/previous` on the PVC
+until the next refresh. Check for additional custom files in the config
+directory before switching charts. Helm upgrades reuse existing chart-managed
+LimeSurvey admin and SMTP passwords when they were generated by the chart.
+
+For new installations, configure a database and secure credentials in private
+values or Kubernetes Secrets. See the [chart values](charts/limesurvey/README.md)
+for bundled MariaDB and external database settings.
+
+## Local validation
+
+```bash
+python3 scripts/update-image.py
+helm lint --strict charts/limesurvey
+helm package charts/limesurvey --destination dist
+helm repo index dist
+```
+
+The chart is derived from [area-42/helm-charts](https://github.com/area-42/helm-charts/tree/ada606aa308b3d00583e6f50adaf054e68e1808e/charts/limesurvey)
+under the included MIT license. It uses the
+[Adam Zammit LimeSurvey image](https://hub.docker.com/r/adamzammit/limesurvey/tags).

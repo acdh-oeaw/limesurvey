@@ -1,0 +1,37 @@
+# LimeSurvey
+
+## Description
+
+{{ template "chart.description" . }}
+
+## Usage
+
+```console
+helm install limesurvey ./charts/limesurvey --namespace limesurvey -f values.yaml
+```
+
+## Refreshing persistent configuration on image upgrades
+
+The `adamzammit/limesurvey` image ships a configuration tree with each release.
+With persistence enabled, `persistence.refreshConfigOnImageChange` replaces
+the PVC's `config` directory with that tree when its contents change. It is
+enabled by default and refreshes an existing PVC on first use. The init container
+preserves `config.php`, `security.php` and `allowed_hosts.php` when present.
+The preceding directory is available on the PVC at
+`.limesurvey-config-refresh/previous` until the next refresh. Back up the
+database and review any additional custom config files before enabling this
+option. Provide version-specific customizations separately if they are still
+needed with the new image.
+
+This option uses the `Recreate` deployment strategy so older pods stop before
+the shared config directory changes. It requires a writable PVC and an init
+container security context that can preserve file ownership. Deployment
+replacement causes downtime.
+
+{{ template "chart.valuesSection" . }}
+
+{{ template "chart.homepageLine" . }}
+
+{{ template "chart.sourcesSection" . }}
+
+{{ template "chart.maintainersSection" . }}
