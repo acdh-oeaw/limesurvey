@@ -27,6 +27,12 @@ If release name contains chart name it will be used as a full name.
 {{- printf "%s-mariadb" .Release.Name | trunc 63 | trimSuffix "-" -}}
 {{- end -}}
 
+{{- define "limesurvey.mariadb.selectorLabels" -}}
+app.kubernetes.io/name: mariadb
+app.kubernetes.io/instance: {{ .Release.Name }}
+app.kubernetes.io/component: database
+{{- end -}}
+
 {{/*
 Create chart name and version as used by the chart label.
 */}}

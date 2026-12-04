@@ -116,15 +116,24 @@ replacement causes downtime.
 | limesurvey.useInnodb | string | `"true"` | Leave blank or don't set to use standard MyISAM database. Set to any value to use InnoDB |
 | mariadb.architecture | string | `"standalone"` |  |
 | mariadb.auth.database | string | `"limesurvey"` |  |
-| mariadb.auth.existingSecret | string | `""` | Use existing secret (auth.rootPassword, auth.password, and auth.replicationPassword will be ignored). secret must contain the keys mariadb-root-password, mariadb-replication-password and mariadb-password |
-| mariadb.auth.password | string | `"changeme"` |  |
+| mariadb.auth.existingSecret | string | `""` | Existing Secret containing mariadb-root-password and mariadb-password. |
+| mariadb.auth.password | string | `""` | Application database password. Generated on first install if empty. |
+| mariadb.auth.rootPassword | string | `""` | Local MariaDB root password. Generated on first install if empty. |
 | mariadb.auth.username | string | `"limesurvey"` |  |
-| mariadb.enabled | bool | `true` | Deploy a MariaDB server |
-| mariadb.image.repository | string | `"bitnamilegacy/mariadb"` |  |
-| mariadb.primary.persistence.accessMode | string | `"ReadWriteOnce"` | Use an existing Persistent Volume Claim (must be created ahead of time) existingClaim: "" storageClass: "" |
-| mariadb.primary.persistence.enabled | bool | `true` | Enable persistence using Persistent Volume Claims ref: http://kubernetes.io/docs/user-guide/persistent-volumes/ |
+| mariadb.enabled | bool | `true` | Deploy a standalone MariaDB server. Set to false to use externalDatabase. |
+| mariadb.image.pullPolicy | string | `"IfNotPresent"` |  |
+| mariadb.image.repository | string | `"docker.io/library/mariadb"` | MariaDB container image repository. |
+| mariadb.image.tag | string | `"11.8.10"` | MariaDB container image tag. |
+| mariadb.primary.affinity | object | `{}` |  |
+| mariadb.primary.nodeSelector | object | `{}` |  |
+| mariadb.primary.persistence.accessMode | string | `"ReadWriteOnce"` |  |
+| mariadb.primary.persistence.enabled | bool | `true` | Enable persistent storage for /var/lib/mysql. |
+| mariadb.primary.persistence.existingClaim | string | `""` | Existing PVC initialized by the official MariaDB image, or an empty PVC. |
 | mariadb.primary.persistence.size | string | `"8Gi"` |  |
-| mariadb.primary.resourcesPreset | string | `"none"` | Set container resources according to one common preset (allowed values: none, nano, small, medium, large, xlarge, 2xlarge). This is ignored if primary.resources is set (primary.resources is recommended for production). More information: https://github.com/bitnami/charts/blob/main/bitnami/common/templates/_resources.tpl#L15 |
+| mariadb.primary.persistence.storageClass | string | `nil` | StorageClass name. A null value uses the cluster default. |
+| mariadb.primary.resources | object | `{}` | CPU and memory requests and limits for MariaDB. |
+| mariadb.primary.service.ports.mysql | int | `3306` | Port exposed by the MariaDB Service. |
+| mariadb.primary.tolerations | list | `[]` |  |
 | nameOverride | string | `""` | String to override the default generated name |
 | nodeSelector | object | `{}` | Set the node selector for the pod. |
 | persistence.accessModes[0] | string | `"ReadWriteOnce"` |  |
@@ -155,3 +164,4 @@ replacement causes downtime.
 
 * <https://github.com/adamzammit/limesurvey-docker>
 * <https://github.com/LimeSurvey/LimeSurvey>
+* <https://github.com/MariaDB/mariadb-docker>

@@ -217,36 +217,47 @@ extraEmptyDirMounts: []
 # - name: extra-empty-dir
 #   mountPath: /var/lib/foobar
 
-# MariaDB chart configuration
-# ref: https://github.com/bitnami/charts/tree/main/bitnami/mariadb
+# Bundled MariaDB using the Docker Official Image.
 mariadb:
-  # -- Deploy a MariaDB server
+  # -- Deploy a standalone MariaDB server. Set to false to use externalDatabase.
   enabled: true
   image:
-    repository: bitnamilegacy/mariadb
+    # -- MariaDB container image repository.
+    repository: docker.io/library/mariadb
+    # -- MariaDB container image tag.
+    tag: "11.8.10"
+    pullPolicy: IfNotPresent
   auth:
     database: limesurvey
     username: limesurvey
-    password: changeme
-    # -- Use existing secret (auth.rootPassword, auth.password, and auth.replicationPassword will be ignored).
-    # secret must contain the keys mariadb-root-password, mariadb-replication-password and mariadb-password
+    # -- Application database password. Generated on first install if empty.
+    password: ""
+    # -- Local MariaDB root password. Generated on first install if empty.
+    rootPassword: ""
+    # -- Existing Secret containing mariadb-root-password and mariadb-password.
     existingSecret: ""
 
   architecture: standalone
 
   primary:
+    service:
+      ports:
+        # -- Port exposed by the MariaDB Service.
+        mysql: 3306
     persistence:
-      # -- Enable persistence using Persistent Volume Claims
-      # ref: http://kubernetes.io/docs/user-guide/persistent-volumes/
+      # -- Enable persistent storage for /var/lib/mysql.
       enabled: true
-      # -- Use an existing Persistent Volume Claim (must be created ahead of time)
-      # existingClaim: ""
-      # storageClass: ""
+      # -- Existing PVC initialized by the official MariaDB image, or an empty PVC.
+      existingClaim: ""
+      # -- StorageClass name. A null value uses the cluster default.
+      storageClass: null
       accessMode: ReadWriteOnce
       size: 8Gi
-    # -- Set container resources according to one common preset (allowed values: none, nano, small, medium, large, xlarge, 2xlarge). This is ignored if primary.resources is set (primary.resources is recommended for production).
-    # More information: https://github.com/bitnami/charts/blob/main/bitnami/common/templates/_resources.tpl#L15
-    resourcesPreset: "none"
+    # -- CPU and memory requests and limits for MariaDB.
+    resources: {}
+    nodeSelector: {}
+    tolerations: []
+    affinity: {}
 
 ## -- Use an externally provisioned database instance
 ## Ignored when mariadb.enabled is set to true

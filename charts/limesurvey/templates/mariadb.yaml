@@ -1,0 +1,151 @@
+{{- if .Values.mariadb.enabled -}}
+{{- $db := .Values.mariadb -}}
+{{- $name := include "limesurvey.mariadb.fullname" . -}}
+{{- $headless := printf "%s-headless" ($name | trunc 54 | trimSuffix "-") -}}
+{{- $secret := include "limesurvey.databaseSecretName" . -}}
+{{- $persistence := $db.primary.persistence -}}
+{{- if ne $db.architecture "standalone" -}}
+{{- fail "The bundled MariaDB supports standalone architecture. Configure externalDatabase for a separate database cluster." -}}
+{{- end -}}
+{{- if .Release.IsUpgrade -}}
+{{- $previous := lookup "apps/v1" "StatefulSet" .Release.Namespace $name | default dict -}}
+{{- if and $previous (ne (dig "metadata" "annotations" "limesurvey.acdh.oeaw.ac.at/mariadb-provider" "" $previous) "official") -}}
+{{- fail "The existing bundled MariaDB StatefulSet predates the official image. Keep the current chart or back up and restore the database to a separate instance before switching. See the chart README." -}}
+{{- end -}}
+{{- end -}}
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ $name }}
+  labels:
+    {{- include "limesurvey.mariadb.selectorLabels" . | nindent 4 }}
+spec:
+  type: ClusterIP
+  selector:
+    {{- include "limesurvey.mariadb.selectorLabels" . | nindent 4 }}
+  ports:
+    - name: mysql
+      port: {{ coalesce $db.primary.service.ports.mysql $db.primary.service.port 3306 }}
+      targetPort: mysql
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ $headless }}
+  labels:
+    {{- include "limesurvey.mariadb.selectorLabels" . | nindent 4 }}
+spec:
+  clusterIP: None
+  selector:
+    {{- include "limesurvey.mariadb.selectorLabels" . | nindent 4 }}
+  ports:
+    - name: mysql
+      port: 3306
+      targetPort: mysql
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: {{ $name }}
+  labels:
+    {{- include "limesurvey.mariadb.selectorLabels" . | nindent 4 }}
+  annotations:
+    limesurvey.acdh.oeaw.ac.at/mariadb-provider: official
+spec:
+  serviceName: {{ $headless }}
+  replicas: 1
+  selector:
+    matchLabels:
+      {{- include "limesurvey.mariadb.selectorLabels" . | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "limesurvey.mariadb.selectorLabels" . | nindent 8 }}
+    spec:
+      automountServiceAccountToken: false
+      terminationGracePeriodSeconds: 120
+      {{- with .Values.imagePullSecrets }}
+      imagePullSecrets:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with $db.primary.nodeSelector }}
+      nodeSelector:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with $db.primary.affinity }}
+      affinity:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with $db.primary.tolerations }}
+      tolerations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      containers:
+        - name: mariadb
+          image: {{ printf "%s:%s" $db.image.repository ($db.image.tag | toString) | quote }}
+          imagePullPolicy: {{ $db.image.pullPolicy }}
+          ports:
+            - name: mysql
+              containerPort: 3306
+          env:
+            - name: MARIADB_DATABASE
+              value: {{ $db.auth.database | quote }}
+            - name: MARIADB_USER
+              value: {{ $db.auth.username | quote }}
+            - name: MARIADB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: {{ $secret }}
+                  key: mariadb-password
+            - name: MARIADB_ROOT_HOST
+              value: localhost
+            - name: MARIADB_ROOT_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: {{ $secret }}
+                  key: mariadb-root-password
+          startupProbe:
+            exec:
+              command: [healthcheck.sh, --connect, --innodb_initialized]
+            periodSeconds: 5
+            timeoutSeconds: 5
+            failureThreshold: 60
+          readinessProbe:
+            exec:
+              command: [healthcheck.sh, --connect, --innodb_initialized]
+            periodSeconds: 5
+            timeoutSeconds: 5
+          livenessProbe:
+            exec:
+              command: [healthcheck.sh, --connect]
+            periodSeconds: 10
+            timeoutSeconds: 5
+          volumeMounts:
+            - name: mariadb-data
+              mountPath: /var/lib/mysql
+          resources:
+            {{- toYaml $db.primary.resources | nindent 12 }}
+      {{- if or (not $persistence.enabled) $persistence.existingClaim }}
+      volumes:
+        - name: mariadb-data
+          {{- if $persistence.enabled }}
+          persistentVolumeClaim:
+            claimName: {{ $persistence.existingClaim | quote }}
+          {{- else }}
+          emptyDir: {}
+          {{- end }}
+      {{- end }}
+  {{- if and $persistence.enabled (not $persistence.existingClaim) }}
+  volumeClaimTemplates:
+    - metadata:
+        name: mariadb-data
+      spec:
+        accessModes: [{{ $persistence.accessMode | quote }}]
+        {{- if ne $persistence.storageClass nil }}
+        storageClassName: {{ ternary "" $persistence.storageClass (eq $persistence.storageClass "-") | quote }}
+        {{- end }}
+        resources:
+          requests:
+            storage: {{ $persistence.size | quote }}
+  {{- end }}
+{{- end }}

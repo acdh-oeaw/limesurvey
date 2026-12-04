@@ -30,6 +30,28 @@ jobs:
       - uses: azure/setup-helm@v5
         with:
           version: v4.2.4
+      - name: Create a test cluster
+        if: github.event_name != 'schedule'
+        uses: helm/kind-action@v1.13.0
+      - name: Test bundled MariaDB startup and persistence
+        if: github.event_name != 'schedule'
+        run: |
+          set -o pipefail
+          helm template mariadb-smoke charts/limesurvey \
+            --show-only templates/mariadb.yaml --show-only templates/secrets.yaml |
+            kubectl apply -f -
+          kubectl rollout status statefulset/mariadb-smoke-mariadb --timeout=6m
+          kubectl exec statefulset/mariadb-smoke-mariadb -- sh -ec '
+            MYSQL_PWD="$MARIADB_PASSWORD" mariadb --protocol=tcp -h 127.0.0.1 \
+              -u "$MARIADB_USER" "$MARIADB_DATABASE" \
+              -e "CREATE TABLE chart_smoke (id INT); INSERT INTO chart_smoke VALUES (1);"'
+          kubectl delete pod mariadb-smoke-mariadb-0 --timeout=3m
+          kubectl wait --for=create pod/mariadb-smoke-mariadb-0 --timeout=2m
+          kubectl wait --for=condition=Ready pod/mariadb-smoke-mariadb-0 --timeout=5m
+          kubectl exec pod/mariadb-smoke-mariadb-0 -- sh -ec '
+            MYSQL_PWD="$MARIADB_PASSWORD" mariadb --protocol=tcp -h 127.0.0.1 \
+              -u "$MARIADB_USER" "$MARIADB_DATABASE" -N -e "SELECT id FROM chart_smoke;"' |
+            grep -Fx 1
       - name: Check Docker Hub for a newer stable image
         if: github.event_name != 'push'
         env:
@@ -58,6 +80,6 @@ jobs:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
-      - name: Publish Rancher Helm repository
+      - name: Publish Helm repository
         id: deployment
         uses: actions/deploy-pages@v4

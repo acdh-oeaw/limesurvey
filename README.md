@@ -47,6 +47,22 @@ helm install limesurvey my-limesurvey/limesurvey \
   --namespace limesurvey -f values.local.yaml --wait --timeout 20m
 ```
 
+### Use bundled MariaDB
+
+Set `mariadb.enabled: true` to deploy a standalone MariaDB instance using
+the [Docker Official Image](https://hub.docker.com/_/mariadb). MariaDB stores
+its data in a separate PVC. You can set `mariadb.auth.existingSecret` to a
+Secret containing `mariadb-root-password` and `mariadb-password`. Helm
+generates the passwords on first install if you leave them unset.
+
+Chart releases before `0.5.0` used Bitnami for bundled MariaDB. Releases that
+use an external database can upgrade with `mariadb.enabled: false`. For an
+existing Bitnami database, keep the old chart until you have a verified
+backup and have restored the database to a separate MariaDB instance.
+Then point `externalDatabase` at that instance and upgrade with
+`mariadb.enabled: false`. Use a fresh database volume when installing the
+official-image backend.
+
 ## Upgrade or switch an existing release
 
 Keep the release name, namespace, PVC settings, database settings, and any
@@ -71,7 +87,7 @@ revision. The export below uses Bash, `jq`, and Mike Farah's `yq` v4.
 ```
 
 Refresh the Helm repository and choose an available chart version. The
-example uses `0.4.0`. Set `image.tag: ""` in your values to follow the image
+example uses `0.5.0`. Set `image.tag: ""` in your values to follow the image
 version from the chart's `appVersion`. If your existing values set an explicit
 deployment strategy, use `deployment.updateStrategy.type: Recreate` with
 configuration refresh enabled.
@@ -80,7 +96,7 @@ configuration refresh enabled.
 helm repo update my-limesurvey
 helm search repo my-limesurvey/limesurvey --versions
 
-chart_version=0.4.0
+chart_version=0.5.0
 upgrade=(
   limesurvey my-limesurvey/limesurvey
   --namespace limesurvey --version "$chart_version"
