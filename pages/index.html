@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Helm repository for deploying LimeSurvey Community Edition to Kubernetes.">
+  <title>LimeSurvey Helm Repository</title>
+  <style>
+    :root {
+      color-scheme: light;
+      font-family: system-ui, sans-serif;
+      color: #172620;
+      background: #f3f8f5;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      line-height: 1.65;
+    }
+
+    .layout {
+      max-width: 52rem;
+      margin-inline: auto;
+      padding-inline: clamp(1.25rem, 5vw, 3rem);
+    }
+
+    header {
+      border-bottom: 1px solid #d5e2d9;
+    }
+
+    header .layout {
+      padding-block: 1.15rem;
+      color: #214f39;
+      font-size: 0.875rem;
+      font-weight: 650;
+      letter-spacing: 0.09em;
+      text-transform: uppercase;
+    }
+
+    main {
+      padding-block: clamp(2.5rem, 8vw, 5.5rem);
+    }
+
+    h1 {
+      max-width: 15ch;
+      margin: 0;
+      font-size: clamp(2.5rem, 6vw, 4.25rem);
+      line-height: 1.04;
+      letter-spacing: -0.055em;
+    }
+
+    .intro {
+      max-width: 57ch;
+      margin: 1.35rem 0 2.5rem;
+      color: #375047;
+      font-size: clamp(1rem, 2.5vw, 1.16rem);
+    }
+
+    h2 {
+      margin: 0 0 0.7rem;
+      font-size: 1rem;
+    }
+
+    pre {
+      margin: 0;
+      padding: 1.15rem;
+      border-radius: 0.8rem;
+      background: #172e26;
+      color: #e2f5e9;
+      font-size: 0.88rem;
+      line-height: 1.7;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+    }
+
+    .links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.7rem 1.45rem;
+      margin-top: 1.35rem;
+    }
+
+    a {
+      color: #145537;
+      font-size: 0.95rem;
+      font-weight: 620;
+      text-underline-offset: 0.25em;
+    }
+
+    a:hover {
+      color: #0c3622;
+    }
+
+    a:focus-visible {
+      outline: 2px solid currentColor;
+      outline-offset: 0.25rem;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="layout">Helm repository</div>
+  </header>
+  <main class="layout">
+    <h1>LimeSurvey for Kubernetes</h1>
+    <p class="intro">Deploy LimeSurvey Community Edition with Helm. The chart supports an external
+      database or bundled MariaDB and refreshes application configuration on persistent volumes
+      when the LimeSurvey image changes.</p>
+    <section aria-labelledby="add-repository">
+      <h2 id="add-repository">Add the repository</h2>
+      <pre><code>helm repo add acdh-limesurvey https://acdh-oeaw.github.io/limesurvey/
+helm search repo acdh-limesurvey/limesurvey --versions</code></pre>
+      <nav class="links" aria-label="Repository resources">
+        <a href="https://github.com/acdh-oeaw/limesurvey#readme">Chart documentation</a>
+        <a href="https://github.com/acdh-oeaw/limesurvey/releases">Release history</a>
+        <a href="index.yaml">Helm index</a>
+      </nav>
+    </section>
+  </main>
+</body>
+</html>

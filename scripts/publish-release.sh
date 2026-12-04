@@ -60,7 +60,9 @@ fi
 
 if ! $new_release && [[ ${GITHUB_EVENT_NAME:-} != workflow_dispatch ]]; then
     pages_url=$(gh api "repos/$GH_REPO/pages" --jq '.html_url')
-    if helm show chart --repo "$pages_url" limesurvey --version "$chart_version" >/dev/null; then
+    if helm show chart --repo "$pages_url" limesurvey --version "$chart_version" >/dev/null &&
+        curl -fsSL --max-time 20 "${pages_url%/}/" -o "$work/published-index.html" &&
+        cmp -s pages/index.html "$work/published-index.html"; then
         echo 'publish_pages=false' >> "$GITHUB_OUTPUT"
         exit 0
     fi
@@ -75,5 +77,6 @@ while IFS= read -r published; do
     gh release download "$published" --pattern "$published.tgz" --dir "$site"
 done < "$work/tags"
 [[ -s $site/$archive ]]
+cp pages/index.html "$site/index.html"
 helm repo index "$site"
 echo 'publish_pages=true' >> "$GITHUB_OUTPUT"
