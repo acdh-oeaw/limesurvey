@@ -1,0 +1,300 @@
+# Default values for limesurvey.
+# This is a YAML-formatted file.
+# Declare variables to be passed into your templates.
+
+# -- (int) Numbers of replicas
+replicaCount: 1
+
+image:
+  # -- The docker image repository to use
+  repository: adamzammit/limesurvey
+  # -- The docker image pull policy
+  pullPolicy: IfNotPresent
+  # -- The docker image tag to use
+  # @default -- vhart appVersion
+  tag: ""
+
+imagePullSecrets: []
+# -- String to override the default generated name
+nameOverride: ""
+# -- String to override the default generated fullname
+fullnameOverride: ""
+
+deployment: {}
+
+serviceAccount:
+  # -- Specifies whether a service account should be created
+  create: false
+  # -- Annotations to add to the service account
+  annotations: {}
+  # -- The name of the service account to use.
+  # If not set and create is true, a name is generated using the fullname template
+  name: ""
+
+# -- Annotations for the pods
+podAnnotations: {}
+
+podSecurityContext: {}
+  # fsGroup: 2000
+
+initContainerSecurityContext: {}
+  # capabilities:
+  #   drop:
+  #   - ALL
+  # runAsNonRoot: true
+  # readOnlyRootFilesystem: true
+  # runAsUser: 1000
+
+securityContext: {}
+  # capabilities:
+  #   drop:
+  #   - ALL
+  # runAsNonRoot: true
+  # readOnlyRootFilesystem: true
+  # runAsUser: 1000
+
+service:
+  # -- Specifies what type of Service should be created
+  type: ClusterIP
+  # -- Default Service port
+  port: 80
+
+ingress:
+  # -- Specifies whether Ingress should be created or not
+  enabled: false
+  # -- Specifies what type of Ingress should be created
+  className: ""
+  # -- Additional annotations
+  annotations: {}
+    # kubernetes.io/ingress.class: nginx
+    # kubernetes.io/tls-acme: "true"
+  hosts:
+    - host: chart-example.local
+      paths:
+        - path: /
+          pathType: ImplementationSpecific
+  # -- Ingress tls
+  tls: []
+  #  - secretName: chart-example-tls
+  #    hosts:
+  #      - chart-example.local
+
+limesurvey:
+  admin:
+    # -- The full name of the Limesurvey administrator
+    name: Lime Administrator
+    # -- The email address of the Limesurvey administrator
+    email: lime@lime.lime
+    # -- The username of the Limesurvey administrator)
+    username: admin
+    # -- The password of the Limesurvey administrator
+    password: ""
+    # -- Use existing secret (admin.password will be ignored).
+    # secret must contain the key limesurvey-admin-password
+    existingSecret: ""
+  smtp:
+    # -- set the SMTP host - you can also specify a different port than 25 by using this format: [hostname:port], e.g. "smtp.example.com:587")
+    host: ""
+    # -- only set this if your server requires authorization - if you set it you HAVE to set a password too
+    user: ""
+    # -- SMTP authorization password - empty password is not allowed
+    password: ""
+    # -- Use existing secret (smtp.password will be ignored).
+    # secret must contain the key limesurvey-smtp-password
+    existingSecret: ""
+    # -- set this to "ssl" to use SSL/TLS or "tls" to use StartTLS for SMTP connection
+    ssl: ""
+    # -- The email address where messages will be sent from
+    from_email: your-email@example.net
+    # -- set this to any value to enable SMTP debug mode
+    debug: ""
+
+  # -- Set this to "myprefix_" if you want your table names to have the myprefix_
+  tablePrefix: "lime_"
+  # -- Debug level of Limesurvey, 0 is off, 1 for errors, 2 for strict PHP and to be able to edit standard templates
+  debug: "0"
+  # -- Debug level of Limesurvey for SQL, 0 is off, 1 is on - note requires LIMESURVEY_DEBUG set to 2
+  sqlDebug: "0"
+  # -- Leave blank or don't set to use standard MyISAM database. Set to any value to use InnoDB
+  useInnodb: "true"
+  # -- Leave blank or don't set to use file based sessions. Set to any value to use DB based sessions
+  dbSessions: ""
+  # -- Leave blank or don't set to use default sessions. Set to the desired handler (eg redis, memcached) if you want to specify. Must use in conjuction with phpSessionSavePath
+  phpSessionSaveHandler: ""
+  # -- Leave blank or don't set to use default sessions. Set to the desired session path if you want to specify. See https://github.com/phpredis/phpredis#php-session-handler for redis path syntax. Must use in conjuction with phpSessionSaveHandler
+  phpSessionSavePath: ""
+  # -- Leave blank or don't set to show the script name `index.php` in URLs. Set to any value to omit the script name
+  dontShowScriptName: ""
+  # -- Leave blank or don't set for normal startup. Set to any value to avoid updating password, config settings, and clearning cache
+  dontUpdate: ""
+  # -- Time zone name. If set, will configure PHP and LimeSurvey to use this time zone
+  tz: "Europe/Berlin"
+  # -- Set to one of 'off', 'json' or 'xml' to turn on the RPC-API
+  apiMode: "off"
+
+  startupProbe:
+    enabled: true
+    httpGet:
+      path: /
+      port: http
+      httpHeaders:
+      - name: X-Forwarded-Proto
+        value: https
+    initialDelaySeconds: 0
+    periodSeconds: 10
+    timeoutSeconds: 1
+    successThreshold: 1
+    failureThreshold: 3
+
+  livenessProbe:
+    enabled: true
+    httpGet:
+      path: /
+      port: http
+      httpHeaders:
+      - name: X-Forwarded-Proto
+        value: https
+    initialDelaySeconds: 0
+    periodSeconds: 10
+    timeoutSeconds: 1
+    successThreshold: 1
+    failureThreshold: 3
+
+  readinessProbe:
+    enabled: true
+    httpGet:
+      path: /
+      port: http
+      httpHeaders:
+      - name: X-Forwarded-Proto
+        value: https
+    initialDelaySeconds: 0
+    periodSeconds: 10
+    timeoutSeconds: 1
+    successThreshold: 1
+    failureThreshold: 3
+
+persistence:
+  # -- Enable persistence using Persistent Volume Claims
+  # ref: http://kubernetes.io/docs/user-guide/persistent-volumes/
+  enabled: true
+  storageClass: null
+  # -- Refresh version-specific config files on the PVC from the image before starting LimeSurvey. Uses the Recreate deployment strategy.
+  refreshConfigOnImageChange: true
+  accessModes:
+    - ReadWriteOnce
+  size: 5Gi
+  annotations:
+    helm.sh/resource-policy: "keep"
+  finalizers:
+    - kubernetes.io/pvc-protection
+  selectorLabels: {}
+  existingClaim: null
+
+# -- This allows you to have an array of extra objects to deploy with the release
+extraDeploy: []
+
+# -- This allows you to mount additional volumes
+# into the Limesurvey container
+extraVolumeMounts: []
+# - name: extra-volume-0
+#   mountPath: /mnt/volume0
+#   readOnly: true
+#   existingClaim: volume-claim
+# - name: extra-volume-1
+#   mountPath: /mnt/volume1
+#   readOnly: true
+#   hostPath: /usr/shared/
+# - name: extra-volume-configmap
+#   configMap: limesurvey
+#   items:
+#   - key: config.php
+#     path: application/config/config.php
+
+# -- This allows you to mount additional "emptyDirs"
+# into the Limesurvey container
+extraEmptyDirMounts: []
+# - name: extra-empty-dir
+#   mountPath: /var/lib/foobar
+
+# MariaDB chart configuration
+# ref: https://github.com/bitnami/charts/tree/main/bitnami/mariadb
+mariadb:
+  # -- Deploy a MariaDB server
+  enabled: true
+  image:
+    repository: bitnamilegacy/mariadb
+  auth:
+    database: limesurvey
+    username: limesurvey
+    password: changeme
+    # -- Use existing secret (auth.rootPassword, auth.password, and auth.replicationPassword will be ignored).
+    # secret must contain the keys mariadb-root-password, mariadb-replication-password and mariadb-password
+    existingSecret: ""
+
+  architecture: standalone
+
+  primary:
+    persistence:
+      # -- Enable persistence using Persistent Volume Claims
+      # ref: http://kubernetes.io/docs/user-guide/persistent-volumes/
+      enabled: true
+      # -- Use an existing Persistent Volume Claim (must be created ahead of time)
+      # existingClaim: ""
+      # storageClass: ""
+      accessMode: ReadWriteOnce
+      size: 8Gi
+    # -- Set container resources according to one common preset (allowed values: none, nano, small, medium, large, xlarge, 2xlarge). This is ignored if primary.resources is set (primary.resources is recommended for production).
+    # More information: https://github.com/bitnami/charts/blob/main/bitnami/common/templates/_resources.tpl#L15
+    resourcesPreset: "none"
+
+## -- Use an externally provisioned database instance
+## Ignored when mariadb.enabled is set to true
+externalDatabase:
+  # -- Type of external database ("mysql" or "pgsql")
+  type: mysql
+  # -- External Database server host
+  host: mariadb.example.com
+  # -- External Database server port
+  port: 3306
+  # -- External Database username
+  username: limesurvey
+  # -- External Database user password
+  password: ""
+  # -- External Database database name
+  database: limesurvey
+  # -- Use an existing secret for retrieving the database password.
+  # The secret must contain the field "mariadb-password"
+  existingSecret: ""
+
+# -- Set the resources requests and limits
+resources: {}
+  # We usually recommend not to specify default resources and to leave this as a conscious
+  # choice for the user. This also increases chances charts run on environments with little
+  # resources, such as Minikube. If you do want to specify resources, uncomment the following
+  # lines, adjust them as necessary, and remove the curly braces after 'resources:'.
+  # limits:
+  #   cpu: 100m
+  #   memory: 128Mi
+  # requests:
+  #   cpu: 100m
+  #   memory: 128Mi
+
+autoscaling:
+  enabled: false
+  minReplicas: 1
+  maxReplicas: 100
+  targetCPUUtilizationPercentage: 80
+  # targetMemoryUtilizationPercentage: 80
+
+# -- Set the node selector for the pod.
+nodeSelector: {}
+
+# -- Set the tolerations for the pod.
+tolerations: []
+
+# -- Set the affinity for the pod.
+affinity: {}
+
+# -- Set the topology spread constraints for the pod.
+topologySpreadConstraints: []
