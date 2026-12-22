@@ -2,8 +2,8 @@ apiVersion: v2
 name: limesurvey
 type: application
 description: LimeSurvey Community Edition with persistent configuration refresh on image upgrades.
-version: 0.5.3
-appVersion: "7.15.1"
+version: 0.5.4
+appVersion: "7.16.0"
 home: https://www.limesurvey.org/
 sources:
   - https://github.com/adamzammit/limesurvey-docker
